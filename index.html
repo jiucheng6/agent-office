@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Office · AI员工办公室</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:#17142b;color:#f4f1ff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px 14px 40px;background-image:radial-gradient(900px 500px at 50% -10%,#352a63 0%,#17142b 60%)}
+  h1{font-size:clamp(26px,5vw,42px);letter-spacing:1px}
+  h1 .hl{color:#ffd166}
+  .sub{opacity:.75;margin:6px 0 16px;font-size:14px;text-align:center}
+  .stage{position:relative;width:min(960px,100%)}
+  canvas{width:100%;height:auto;display:block;border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.55);image-rendering:pixelated;background:#241e45}
+  .panel{width:min(960px,100%);margin-top:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  input{flex:1;min-width:220px;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#100d22;color:#fff;font-size:16px;outline:none}
+  input:focus{border-color:#ffd166}
+  button{padding:12px 18px;border:none;border-radius:10px;background:#ffd166;color:#241a00;font-weight:700;font-size:15px;cursor:pointer;transition:transform .08s}
+  button:hover{transform:translateY(-1px)}
+  button.ghost{background:rgba(255,255,255,.1);color:#fff}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .presets{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;opacity:.95}
+  .chip{padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);color:#fff;font-weight:500;font-size:13px}
+  .bar{height:12px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;margin-top:14px}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6ee7b7,#ffd166,#ff8fab);transition:width .4s}
+  .status{display:flex;justify-content:space-between;margin-top:7px;font-size:13px;opacity:.85}
+  .card{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(12,9,28,.55);border-radius:16px;padding:18px}
+  .card.show{display:flex}
+  .card .inner{background:#fff8ea;color:#2b2140;border-radius:18px;padding:26px 30px;max-width:520px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{from{transform:scale(.7) translateY(30px);opacity:0}}
+  .card .emoji{font-size:56px}
+  .card h2{margin:8px 0 4px;font-size:24px}
+  .card p{opacity:.8;font-size:14px;line-height:1.6}
+  .card ul{text-align:left;margin:14px auto 4px;max-width:380px;font-size:14px;line-height:1.9;list-style:none}
+  .note{margin-top:12px;font-size:12px;opacity:.55;text-align:center;max-width:960px;line-height:1.7}
+  .team{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+  .team span{font-size:13px;padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.08)}
+</style>
+</head>
+<body>
+<h1>🏢 Agent <span class="hl">Office</span> · AI员工办公室</h1>
+<p class="sub">一句话派活，4 个 AI 员工开会、分工、吵架、交付——你只管当老板。</p>
+<div class="team">
+  <span>🧭 小策 · 产品经理（爱画饼）</span><span>💻 阿强 · 程序员（能跑就行）</span>
+  <span>🎨 米娅 · 设计师（像素强迫症）</span><span>🔍 严严 · 测试（专挑刺）</span>
+</div>
+<div class="stage">
+  <canvas id="cv" width="960" height="600"></canvas>
+  <div class="card" id="card"><div class="inner">
+    <div class="emoji" id="cEmoji">🎉</div><h2 id="cTitle">交付啦！</h2>
+    <p id="cDesc"></p><ul id="cList"></ul>
+    <button id="again" style="margin-top:16px">再派一个活</button>
+  </div></div>
+</div>
+<div class="panel">
+  <div class="row">
+    <input id="task" maxlength="40" placeholder="给员工派个活，比如：做一个贪吃蛇小游戏">
+    <button id="go">📣 派活！</button>
+    <button id="rec" class="ghost">⏺ 录制 WebM</button>
+  </div>
+  <div class="presets">一键演示：
+    <button class="chip" data-t="做一个贪吃蛇小游戏">🐍 贪吃蛇小游戏</button>
+    <button class="chip" data-t="给我的猫做一个记账App">🐱 猫咪记账App</button>
+    <button class="chip" data-t="写一个太空冒险故事">🚀 太空冒险故事</button>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="status"><span id="phase">员工们正在摸鱼，等老板派活…</span><span id="pct">0%</span></div>
+</div>
+<p class="note">诚实说明：这是纯前端模拟演示，员工的对话由本地模板按你的任务关键词生成，<b>没有调用任何大模型</b>，交付卡片也是示意成果。好处是免费、离线、打开就能玩。开源 MIT · github.com/jiucheng6/agent-office</p>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=960,H=600;
+const $=id=>document.getElementById(id);
+
+// ---------- 员工 ----------
+const STAFF=[
+ {name:'小策',role:'产品经理',emoji:'🧭',skin:'#ffd9b3',hair:'#3b2b20',shirt:'#ff9f43',pants:'#4a3aff',desk:[150,398],meet:[392,352]},
+ {name:'阿强',role:'程序员',emoji:'💻',skin:'#f2c79b',hair:'#14141c',shirt:'#38b6a5',pants:'#2d3436',desk:[360,398],meet:[470,340]},
+ {name:'米娅',role:'设计师',emoji:'🎨',skin:'#ffe0c7',hair:'#8e44ad',shirt:'#ff6b9d',pants:'#5f27cd',desk:[570,398],meet:[548,340]},
+ {name:'严严',role:'测试',emoji:'🔍',skin:'#e8b98d',hair:'#6d4c2f',shirt:'#54a0ff',pants:'#222f3e',desk:[780,398],meet:[626,352]},
+];
+STAFF.forEach(s=>{s.x=s.desk[0];s.y=s.desk[1];s.tx=s.x;s.ty=s.y;s.state='idle';s.bubble='';s.bubbleT=0;s.face='😐';s.seed=Math.random()*10;});
+
+let task='',script=[],stepI=-1,stepT=0,running=false,progress=0,phaseTxt='员工们正在摸鱼，等老板派活…';
+let confetti=[],tGlobal=0,camera=1;
+
+// ---------- 剧本生成（模板，诚实模拟） ----------
+function kindOf(t){
+  if(/游戏|贪吃蛇|打砖块|消消乐|赛车|跳/.test(t))return'game';
+  if(/故事|小说|冒险|童话|剧本/.test(t))return'story';
+  if(/网站|网页|博客|主页/.test(t))return'web';
+  if(/图|画|海报|头像|壁纸/.test(t))return'art';
+  return'app';
+}
+const DELIVER={
+ game:{e:'🐍',f:['经典玩法，方向键/WASD 都能玩','吃到食物变长，撞墙结束','最高分本地保存','像素风皮肤，越玩越上头']},
+ app:{e:'📱',f:['核心功能一屏搞定','数据本地保存，不联网','大按钮，老板的手指友好','深夜模式，护眼不刺眼']},
+ story:{e:'📖',f:['三幕结构，起承转合齐全','主角有名字有梦想','结尾留了个小彩蛋','适合睡前读 5 分钟']},
+ web:{e:'🌐',f:['首屏大标题，一眼看懂','手机电脑都适配','加载快到没朋友','配色通过设计师验收']},
+ art:{e:'🖼️',f:['构图三分法，稳','主色不超过三种','放大看细节也不糊','可直接当壁纸']},
+};
+function buildScript(t){
+  const short=t.length>14?t.slice(0,14)+'…':t;
+  return [
+   {who:0,txt:`老板派活了：「${short}」！开会！`,act:'meet',ph:'📋 立项开会',p:.06},
+   {who:1,txt:'先说好，这次不许加需求。',act:'meet',ph:'📋 立项开会',p:.12},
+   {who:0,txt:'需求很简单：好玩、好看、今天交付。',act:'meet',ph:'📋 立项开会',p:.18},
+   {who:2,txt:'配色我来定，谁都不许用默认蓝。',act:'meet',ph:'📋 立项开会',p:.24},
+   {who:3,txt:'我先把测试用例写好，丑话说前头。',act:'meet',ph:'📋 立项开会',p:.30},
+   {who:0,txt:'分工完毕，散会！冲！',act:'work',ph:'💻 埋头开发',p:.36},
+   {who:1,txt:'键盘冒烟了…核心逻辑写完了。',act:'work',ph:'💻 埋头开发',p:.48},
+   {who:2,txt:'界面画好了，像素对齐到强迫症满意。',act:'work',ph:'💻 埋头开发',p:.58},
+   {who:3,txt:'等等，这里有个 bug！',act:'argue',ph:'🔥 吵起来了',p:.66},
+   {who:1,txt:'那不是 bug，那是隐藏功能！',act:'argue',ph:'🔥 吵起来了',p:.73},
+   {who:3,txt:'隐藏功能会让程序崩溃？？',act:'argue',ph:'🔥 吵起来了',p:.79},
+   {who:0,txt:'别吵了，咖啡我请，今晚修完。',act:'fix',ph:'☕ 修复与审查',p:.85},
+   {who:1,txt:'修好了…就改了一行。',act:'fix',ph:'☕ 修复与审查',p:.90},
+   {who:3,txt:'复测通过。勉强算你们过关。',act:'fix',ph:'☕ 修复与审查',p:.95},
+   {who:2,txt:'老板，交付！🎉',act:'celebrate',ph:'🎉 交付！',p:1},
+  ];
+}
+
+// ---------- 流程 ----------
+function start(t){
+  task=t||'做一个贪吃蛇小游戏';
+  script=buildScript(task);stepI=-1;stepT=0;running=true;progress=0;
+  $('card').classList.remove('show');$('go').disabled=true;
+  nextStep();
+}
+function nextStep(){
+  stepI++;
+  if(stepI>=script.length){finish();return;}
+  const s=script[stepI];stepT=0;
+  phaseTxt=s.ph;progress=s.p;
+  STAFF.forEach((a,i)=>{
+    a.bubble='';a.face='😐';
+    if(s.act==='meet'){a.tx=a.meet[0];a.ty=a.meet[1];a.state='walk';}
+    else if(s.act==='work'||s.act==='fix'){a.tx=a.desk[0];a.ty=a.desk[1];a.state='walk';}
+    else if(s.act==='argue'){a.state=(i===1||i===3)?'argue':'idle';}
+    else if(s.act==='celebrate'){a.state='celebrate';}
+  });
+  const sp=STAFF[s.who];sp.bubble=s.txt;sp.bubbleT=0;
+  sp.face=s.act==='argue'?'😤':(s.act==='celebrate'?'🥳':'😀');
+}
+function finish(){
+  running=false;$('go').disabled=false;phaseTxt='🎉 已交付，老板请验收';
+  for(let i=0;i<160;i++)confetti.push({x:Math.random()*W,y:-20-Math.random()*160,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,c:['#ffd166','#ff6b9d','#6ee7b7','#54a0ff','#c56cf0'][i%5],r:Math.random()*6.28});
+  const d=DELIVER[kindOf(task)];
+  $('cEmoji').textContent=d.e;
+  $('cTitle').textContent='「'+task+'」交付啦！';
+  $('cDesc').textContent='4 位 AI 员工历经开会、吵架、改 bug，终于把成果端上来了（模拟演示成果卡）：';
+  $('cList').innerHTML=d.f.map(f=>'<li>✅ '+f+'</li>').join('');
+  setTimeout(()=>$('card').classList.add('show'),900);
+}
+$('go').onclick=()=>start($('task').value.trim());
+$('task').addEventListener('keydown',e=>{if(e.key==='Enter')start($('task').value.trim());});
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{$('task').value=c.dataset.t;start(c.dataset.t);});
+$('again').onclick=()=>{$('card').classList.remove('show');$('task').focus();};
+
+// ---------- 录制 WebM ----------
+let recorder=null,chunks=[];
+$('rec').onclick=()=>{
+  if(recorder&&recorder.state==='recording'){recorder.stop();return;}
+  if(!window.MediaRecorder||!cv.captureStream){alert('当前浏览器不支持录制，请用 Chrome/Edge 试试');return;}
+  chunks=[];recorder=new MediaRecorder(cv.captureStream(30),{mimeType:'video/webm'});
+  recorder.ondataavailable=e=>chunks.push(e.data);
+  recorder.onstop=()=>{
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));
+    a.download='agent-office.webm';a.click();$('rec').textContent='⏺ 录制 WebM';
+  };
+  recorder.start();$('rec').textContent='⏹ 停止并下载';
+  start($('task').value.trim()||'做一个贪吃蛇小游戏');
+};
+
+// ---------- 绘制 ----------
+function px(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
+function lerp(a,b,t){return a+(b-a)*t;}
+function skyColor(p){ // 昼夜：白天→黄昏→夜晚→清晨
+  const stops=[[135,206,250],[255,183,120],[30,34,80],[160,210,240]];
+  const seg=Math.min(2,Math.floor(p*3)),f=p*3-seg;
+  return stops[seg].map((v,i)=>Math.round(lerp(v,stops[seg+1][i],f)));
+}
+function drawOffice(){
+  const sky=skyColor(progress);
+  px(0,0,W,430,'#3a3168');px(0,430,W,170,'#5b4636');
+  for(let i=0;i<12;i++)px(i*80,430,3,170,'#4c382a');           // 地板缝
+  px(0,424,W,8,'#2c2450');
+  // 窗户 + 昼夜
+  px(56,52,250,190,'#241e45');px(66,62,230,170,`rgb(${sky})`);
+  const sunX=90+progress*180,sunY=190-Math.sin(progress*Math.PI)*105;
+  ctx.fillStyle=progress>.55&&progress<.85?'#f5f3ce':'#ffd93b';
+  ctx.beginPath();ctx.arc(sunX,sunY,progress>.55&&progress<.85?15:20,0,7);ctx.fill();
+  if(progress>.5&&progress<.9)for(let i=0;i<26;i++)px(74+(i*37)%214,70+(i*53)%140,3,3,'rgba(255,255,255,.85)');
+  px(66,196,230,36,'#7f6aa8');px(84,168,42,64,'#6a5796');px(150,178,56,54,'#6a5796');px(228,160,38,72,'#6a5796');
+  for(let i=0;i<14;i++)px(90+(i*29)%180,180+(i*17)%42,6,8,progress>.45?'#ffd166':'#cfd8ff');
+  px(176,62,8,170,'#241e45');px(66,140,230,8,'#241e45');
+  // 白板
+  px(356,56,300,168,'#8d8da8');px(364,64,284,152,'#fdfdf8');
+  ctx.fillStyle='#2b2140';ctx.font='bold 21px sans-serif';ctx.textAlign='center';
+  ctx.fillText(task?('任务：'+(task.length>12?task.slice(0,12)+'…':task)):'今日任务：等老板派活',506,96);
+  ctx.font='15px sans-serif';ctx.fillStyle='#555';
+  ['🧭 小策：定需求','💻 阿强：写代码','🎨 米娅：做界面','🔍 严严：挑 bug'].forEach((s,i)=>ctx.fillText(s,506,128+i*24));
+  px(392,206,52,7,'#ff6b9d');px(560,206,52,7,'#54a0ff');
+  // 海报 + 时钟
+  px(700,60,96,128,'#ffd166');px(708,68,80,112,'#fff3d6');
+  ctx.fillStyle='#c0392b';ctx.font='bold 24px sans-serif';ctx.fillText('不加班',748,116);
+  ctx.font='13px sans-serif';ctx.fillStyle='#7a5a00';ctx.fillText('（AI 除外）',748,142);
+  ctx.fillStyle='#fdfdf8';ctx.beginPath();ctx.arc(866,104,34,0,7);ctx.fill();
+  ctx.strokeStyle='#2b2140';ctx.lineWidth=4;ctx.stroke();
+  const ang=-Math.PI/2+progress*Math.PI*4;
+  ctx.beginPath();ctx.moveTo(866,104);ctx.lineTo(866+Math.cos(ang)*22,104+Math.sin(ang)*22);ctx.stroke();
+  // 咖啡机 + 绿植
+  px(872,300,62,96,'#2d3436');px(882,314,42,30,'#636e72');px(894,356,18,16,'#fff');
+  const steam=Math.sin(tGlobal*4)*3;px(900+steam,338,4,12,'rgba(255,255,255,.6)');
+  px(24,352,44,44,'#b5651d');
+  for(let i=0;i<7;i++){const a=-.9+i*.3;px(42+Math.sin(a)*26,330-Math.cos(a)*34,10,38,'#2ecc71');}
+  // 会议桌 + 地毯
+  px(330,392,300,20,'#8a5a33');px(356,412,14,44,'#6e4525');px(590,412,14,44,'#6e4525');
+  ctx.fillStyle='rgba(255,107,157,.22)';ctx.beginPath();ctx.ellipse(480,478,220,44,0,0,7);ctx.fill();
+  // 工位
+  STAFF.forEach((s,i)=>{
+    const[x,y]=s.desk;
+    px(x-62,y+38,124,14,'#7a4e2a');px(x-54,y+52,10,44,'#5d3b1f');px(x+44,y+52,10,44,'#5d3b1f');
+    px(x-34,y-16,68,46,'#14141c');px(x-29,y-11,58,36,running?'#0e2a3a':'#1d3557');
+    if(running)for(let r=0;r<4;r++){const len=14+((i*13+r*17+Math.floor(tGlobal*6))%34);
+      px(x-25,y-6+r*8,len,4,['#6ee7b7','#ffd166','#ff8fab','#7dd3fc'][(r+i)%4]);}
+    px(x-26,y+34,52,7,'#2d3436'); // 键盘
+    px(x+40,y+22,13,16,['#ff6b9d','#ffd166','#54a0ff','#6ee7b7'][i]); // 马克杯
+  });
+}
+function drawActor(s){
+  const bob=s.state==='walk'?Math.abs(Math.sin(tGlobal*11+s.seed))*5:
+            s.state==='celebrate'?Math.abs(Math.sin(tGlobal*7+s.seed))*16:
+            s.state==='argue'?Math.sin(tGlobal*22+s.seed)*2:Math.sin(tGlobal*2+s.seed)*1.5;
+  const x=s.x,y=s.y-bob,leg=s.state==='walk'?Math.sin(tGlobal*11+s.seed)*9:0;
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(s.x,s.y+52,24,7,0,0,7);ctx.fill();
+  px(x-13+leg,y+26,10,26,s.pants);px(x+3-leg,y+26,10,26,s.pants);       // 腿
+  px(x-15+leg,y+50,13,6,'#14141c');px(x+2-leg,y+50,13,6,'#14141c');     // 鞋
+  px(x-17,y-6,34,34,s.shirt);                                            // 身体
+  const arm=s.state==='type'||s.state==='work'?Math.sin(tGlobal*16+s.seed)*4:
+            s.state==='celebrate'?-22:s.state==='argue'?Math.sin(tGlobal*20)*7:2;
+  px(x-25,y+2-arm*.4,9,24,s.shirt);px(x+16,y+2+arm*.4,9,24,s.shirt);   // 手臂
+  px(x-15,y-40,30,34,s.skin);                                            // 头
+  px(x-15,y-40,30,11,s.hair);px(x-15,y-40,6,22,s.hair);                  // 头发
+  ctx.font='17px sans-serif';ctx.textAlign='center';ctx.fillText(s.face,x,y-12);
+  // 名牌
+  ctx.font='bold 13px sans-serif';
+  const label=s.emoji+' '+s.name+'·'+s.role,tw=ctx.measureText(label).width+14;
+  px(x-tw/2,y+60,tw,20,'rgba(16,13,34,.78)');
+  ctx.fillStyle='#fff';ctx.fillText(label,x,y+75);
+  // 气泡（打字机）
+  if(s.bubble){
+    const shown=s.bubble.slice(0,Math.floor(s.bubbleT*22));
+    ctx.font='15px sans-serif';
+    const lines=[];let line='';
+    for(const ch of shown){if(ctx.measureText(line+ch).width>196){lines.push(line);line=ch;}else line+=ch;}
+    lines.push(line);
+    const bw=Math.max(...lines.map(l=>ctx.measureText(l).width))+24,bh=lines.length*21+16;
+    const bx=Math.max(8,Math.min(W-bw-8,x-bw/2)),by=y-58-bh;
+    ctx.fillStyle='#fff';ctx.strokeStyle='#2b2140';ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect(bx,by,bw,bh,12);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x-7,by+bh-2);ctx.lineTo(x+7,by+bh-2);ctx.lineTo(x,by+bh+11);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#2b2140';ctx.textAlign='left';
+    lines.forEach((l,i)=>ctx.fillText(l,bx+12,by+25+i*21));
+    ctx.textAlign='center';
+  }
+}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;tGlobal+=dt;
+  if(running){
+    stepT+=dt;
+    const s=script[stepI];
+    const dur=2.6+s.txt.length*.09;
+    if(stepT>dur)nextStep();
+  }
+  STAFF.forEach(a=>{
+    const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy);
+    if(d>4){a.x+=dx/d*165*dt;a.y+=dy/d*165*dt;if(a.state!=='argue'&&a.state!=='celebrate')a.state='walk';}
+    else if(a.state==='walk')a.state=(script[stepI]&&script[stepI].act==='meet')?'idle':'type';
+    if(a.bubble)a.bubbleT+=dt;
+  });
+  camera=lerp(camera,running?1.035:1,.02);
+  ctx.save();ctx.translate(W/2,H/2);ctx.scale(camera,camera);ctx.translate(-W/2,-H/2);
+  drawOffice();
+  [...STAFF].sort((a,b)=>a.y-b.y).forEach(drawActor);
+  confetti=confetti.filter(c=>c.y<H+30);
+  confetti.forEach(c=>{c.x+=c.vx;c.y+=c.vy;c.r+=.12;ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.r);px(-5,-3,10,6,c.c);ctx.restore();});
+  ctx.restore();
+  $('prog').style.width=(progress*100)+'%';
+  $('pct').textContent=Math.round(progress*100)+'%';
+  $('phase').textContent=phaseTxt;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
