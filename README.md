@@ -2,6 +2,8 @@
 
 一句话派活，4 个 AI 员工在像素办公室里开会、分工、敲代码、吵架、改 bug、交付——你只管当老板。
 
+**▶ 在线玩：https://jiucheng6.github.io/agent-office/**
+
 ![封面](promo/cover.jpg)
 
 ## 玩法
